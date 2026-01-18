@@ -178,8 +178,7 @@
             >
               <option value="">-- Select --</option>
               <option value="cod">Cash on Delivery</option>
-              <option value="online">Online Payment</option>
-              <option value="upi">UPI App (GPay / PhonePe / Paytm)</option>
+              <option value="upi">UPI Payment</option>
             </select>
           </div>
 
@@ -337,94 +336,67 @@
       function togglePaymentButtons() {
         const method = document.getElementById("paymentMethod").value;
 
-        if (method === "online" || method === "upi") {
+        if (method === "upi") {
           document.getElementById("placeOrderBtn").style.display = "none";
-          document.getElementById("onlinePayBtn").style.display = "block";
+          document.getElementById("onlinePayBtn").classList.remove("d-none");
         } else {
           document.getElementById("placeOrderBtn").style.display = "block";
-          document.getElementById("onlinePayBtn").style.display = "none";
+          document.getElementById("onlinePayBtn").classList.add("d-none");
         }
       }
 
       function payOnline() {
-        const method = document.getElementById("paymentMethod").value;
-
         let totalAmount = parseFloat(
           document
             .getElementById("totalAmount")
             .textContent.replace("Total: ₹", "")
         );
 
-        if (method === "upi") {
-          const upiId = "7997739198@ptyes"; // 🔴 CHANGE
-          const name = "Eethakallu";
-          const txnId = "TXN" + Date.now();
+        const upiId = "7997739198@ptyes"; // 🔴 CHANGE IF NEEDED
+        const name = "Eethakallu";
+        const txnId = "TXN" + Date.now();
 
-          const upiUrl =
-            `upi://pay?pa=${upiId}` +
-            `&pn=${encodeURIComponent(name)}` +
-            `&am=${totalAmount}` +
-            `&cu=INR` +
-            `&tn=Order Payment ${txnId}`;
+        const upiUrl =
+          `upi://pay?pa=${upiId}` +
+          `&pn=${encodeURIComponent(name)}` +
+          `&am=${totalAmount}` +
+          `&cu=INR` +
+          `&tn=Order ${txnId}`;
 
-          // Detect Mobile
-          const isMobile = /Android|iPhone|iPad|iPod/i.test(
-            navigator.userAgent
-          );
+        const isMobile = /Android|iPhone/i.test(navigator.userAgent);
 
-          if (isMobile) {
-            // 📱 OPEN UPI APPS
-            window.location.href = upiUrl;
+        if (isMobile) {
+          // 📱 Mobile → UPI App
+          window.location.href = upiUrl;
 
-            setTimeout(() => {
-              if (confirm("Payment successful?")) {
-                submitOrder(txnId);
-              } else {
-                alert("Payment cancelled");
-              }
-            }, 6000);
-          } else {
-            // 💻 DESKTOP → SHOW QR
-            const qrUrl =
-              "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" +
-              encodeURIComponent(upiUrl);
+          setTimeout(() => {
+            if (confirm("Payment completed successfully?")) {
+              submitOrder(txnId);
+            } else {
+              alert("Payment cancelled");
+            }
+          }, 5000);
+        } else {
+          // 💻 Desktop → QR Code
+          const qr =
+            "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" +
+            encodeURIComponent(upiUrl);
 
-            const qrWin = window.open("", "_blank");
-            qrWin.document.write(`
-              <h3>Scan with PhonePe / GPay</h3>
-              <img src="${qrUrl}" />
-              <p>After payment, return and confirm</p>
-            `);
+          const w = window.open("", "_blank");
+          w.document.write(`
+      <h3>Scan with GPay / PhonePe</h3>
+      <img src="${qr}" />
+      <p>After payment return here</p>
+    `);
 
-            setTimeout(() => {
-              if (confirm("Payment successful?")) {
-                submitOrder(txnId);
-              } else {
-                alert("Payment cancelled");
-              }
-            }, 10000);
-          }
-          return;
+          setTimeout(() => {
+            if (confirm("Payment completed successfully?")) {
+              submitOrder(txnId);
+            } else {
+              alert("Payment cancelled");
+            }
+          }, 8000);
         }
-
-        // Razorpay (unchanged)
-        let options = {
-          key: "rzp_test_1234567890abcdef",
-          amount: totalAmount * 100,
-          currency: "INR",
-          name: "Eethakallu",
-          description: "Order Payment",
-          handler: function (response) {
-            submitOrder(response.razorpay_payment_id);
-          },
-          prefill: {
-            email: document.getElementById("email").value,
-            contact: document.querySelector("input[name='contact']").value,
-          },
-          theme: { color: "#ff8c00" },
-        };
-
-        new Razorpay(options).open();
       }
 
       function submitOrder(paymentId = "") {
